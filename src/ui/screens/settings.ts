@@ -2,6 +2,7 @@
  * Settings drawer (SPEC §26): Graphics, Camera and Keys tabs. Sliders are beads on a string,
  * toggles are paper lanterns; keys are rebound by tapping a plaque and pressing a key.
  */
+import { checkForUpdate } from '../../app/pwa';
 import type { UICanvas } from '../uiCanvas';
 import { bodyFont, headingFont } from '../font';
 import { C } from '../art';
@@ -59,7 +60,10 @@ export class SettingsScreen {
       new Toggle('Villager hints', settings.hints === 'gentle', (v) => setSetting('hints', v ? 'gentle' : 'off')),
       new Toggle('Pencil walks', settings.penMode === 'move', (v) => setSetting('penMode', v ? 'move' : 'look'))];
     this.slots = [1, 2, 3].map((n) => new Button('Slot ' + n, () => this.saves?.useSlot(n), 52));
-    this.saveBtns = [new Button('Export save', () => this.saves?.exportSave(), 90), new Button('Import save', () => this.saves?.importSave(), 90)];
+    this.saveBtns = [new Button('Export save', () => this.saves?.exportSave(), 90), new Button('Import save', () => this.saves?.importSave(), 90), new Button('Check for updates', () => {
+      this.note = 'Checking...';
+      void checkForUpdate().then((r) => { this.note = r === 'current' ? 'You have the newest version (' + __BUILD__ + ')' : r === 'offline' ? 'No connection - try again online' : 'Updating...'; });
+    }, 110)];
     this.seasonBtns = SEASON_MODES.map((m) => new Button(m === 'cycle' ? 'Cycle' : m[0]!.toUpperCase() + m.slice(1), () => setSetting('seasonMode', m), 42));
     this.dayBtns = SEASON_DAYS.map((d) => new Button(d + ' days', () => setSetting('seasonDays', d), 50));
     this.weatherBtns = (['dynamic', 'fair'] as const).map((m) => new Button(m === 'dynamic' ? 'Changing' : 'Always fair', () => setSetting('weatherMode', m), 70));
@@ -130,7 +134,8 @@ export class SettingsScreen {
         b.place(x + 14, cy + i * 24); b.draw(ui);
         ui.text(bodyFont, this.saves?.info(i + 1) ?? '', x + 74, cy + i * 24 + 4, C.moon, { shadow: C.indigoDark });
       });
-      this.saveBtns.forEach((b, i) => { b.place(x + 14 + i * 100, cy + 80); b.draw(ui); });
+      this.saveBtns.forEach((b, i) => { b.place(i < 2 ? x + 14 + i * 100 : x + 14, i < 2 ? cy + 80 : cy + 140); b.draw(ui); });
+      ui.text(bodyFont, 'Version ' + __BUILD__, x + 134, cy + 144, C.moon, { shadow: C.indigoDark });
       if (this.note) ui.text(bodyFont, this.note, x + pw / 2, cy + 106, C.amberCore, { align: 'center', shadow: C.indigoDark });
       if (!this.persisted) ui.text(bodyFont, 'Saves may be cleared by the system - export them.', x + pw / 2, cy + 124, C.ember, { align: 'center' });
     } else if (this.tab === 'camera') {

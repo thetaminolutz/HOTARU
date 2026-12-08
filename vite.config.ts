@@ -22,6 +22,8 @@ export default defineConfig({
     environment: 'node',
   },
   plugins: [
+    // the current build id, fetched (never cached) by the in-game update check
+    { name: 'hotaru-version', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.ver', source: build }); } },
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
