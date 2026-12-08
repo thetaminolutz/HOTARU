@@ -13,6 +13,11 @@ export async function registerPwa(): Promise<void> {
   });
 }
 
+let restarting = false;
+/** Activate the waiting version and reload. If the hand-over stalls (it can on iOS), reload anyway. */
 export function restartToUpdate(): void {
+  if (restarting) return;
+  restarting = true;
   void applyUpdate?.(true);
+  setTimeout(() => location.reload(), 2500);
 }
