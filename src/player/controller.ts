@@ -205,21 +205,28 @@ export class Controller {
       if (!this.q.onDeck(nx, nz) && rise > 0 && rise / Math.max(dist, 1e-3) > MAX_CLIMB && rise > 0.05) return false;
       return true;
     };
-    let nx = this.position.x + this.vel.x * dt, nz = this.position.z + this.vel.z * dt;
-    // bump into things: slide along walls, around trunks and posts; bushes slow you down
-    if (this.q.collide && (this.mode === 'walk')) {
-      const r = this.q.collide(nx, nz, this.feet, BODY_R);
-      nx = r.x; nz = r.z;
-      // pushing through a bush: at most ~half speed in the thick of it
-      if (r.slow > 0) {
-        const cap = this.walkSpeed * (1 - 0.5 * r.slow), sp = Math.hypot(this.vel.x, this.vel.z);
-        if (sp > cap) { this.vel.x *= cap / sp; this.vel.z *= cap / sp; }
+    // move in short steps (≤ 12 cm): a long frame (up to 0.1 s at a jog is ~0.5 m) must never
+    // carry the body across a thin wall in one jump — each step is pushed out of what it touches
+    const stepLen = Math.hypot(this.vel.x, this.vel.z) * dt;
+    const steps = Math.max(1, Math.ceil(stepLen / 0.12));
+    const sdx = (this.vel.x * dt) / steps, sdz = (this.vel.z * dt) / steps;
+    for (let i = 0; i < steps; i++) {
+      let nx = this.position.x + sdx, nz = this.position.z + sdz;
+      // bump into things: slide along walls, around trunks and posts; bushes slow you down
+      if (this.q.collide && (this.mode === 'walk')) {
+        const r = this.q.collide(nx, nz, this.feet, BODY_R);
+        nx = r.x; nz = r.z;
+        // pushing through a bush: at most ~half speed in the thick of it
+        if (r.slow > 0) {
+          const cap = this.walkSpeed * (1 - 0.5 * r.slow), sp = Math.hypot(this.vel.x, this.vel.z);
+          if (sp > cap) { this.vel.x *= cap / sp; this.vel.z *= cap / sp; }
+        }
       }
+      if (tryMove(nx, nz)) { this.position.x = nx; this.position.z = nz; }
+      else if (tryMove(nx, this.position.z)) { this.position.x = nx; this.vel.z *= 0.5; }
+      else if (tryMove(this.position.x, nz)) { this.position.z = nz; this.vel.x *= 0.5; }
+      else { this.vel.x *= 0.2; this.vel.z *= 0.2; break; }
     }
-    if (tryMove(nx, nz)) { this.position.x = nx; this.position.z = nz; }
-    else if (tryMove(nx, this.position.z)) { this.position.x = nx; this.vel.z *= 0.5; }
-    else if (tryMove(this.position.x, nz)) { this.position.z = nz; this.vel.x *= 0.5; }
-    else { this.vel.x *= 0.2; this.vel.z *= 0.2; }
 
     // vertical
     const g = this.q.ground(this.position.x, this.position.z, this.feet);

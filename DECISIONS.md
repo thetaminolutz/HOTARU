@@ -508,3 +508,25 @@ Non-obvious decisions and why. Newest at the bottom.
     farmers nap in the grass after lunch.
 - **Fish:** the lake surface is opaque, so fish swimming just below it were hidden. They are
   drawn on the surface instead (polygon offset), tinted as if seen through the water.
+
+## After release: feedback round 4 (walls, the boathouse)
+
+- **Walking through walls was tunnelling.**
+  - A frame can last up to 0.1 s. At a jog (4.8 m/s) that is ~0.5 m per frame, more than a
+    14 cm house wall plus the body radius. The push-out then shoved you out on the far side.
+    In a stress test (jogging at 60 houses from four sides at 0.1 s frames), 173 of 176 runs
+    went through.
+  - The controller now moves in steps of at most 12 cm, each one pushed out of what it
+    touches. The same stress test gives 0 of 176. It is now part of `e2e:collision`.
+- **Furniture blocks:** anything standing on a house floor that reaches above 40 cm gets a
+  collider (chests, shelves, counters, barrels). Cushions, low tables, hanging things and thin
+  lamp stands don't. 84 of 88 doors still let you walk well inside; the other 4 are small
+  shrines where you stop at the offering box.
+- **Dock:** the pier posts block.
+- **The boathouse engawa is now a room.** It had a roof and a floor but no walls, which read
+  as a missing half of the house.
+  - Now: walls whose tops follow the lean-to roof, a lattice window to the lake, an open
+    sliding door to the pier, and wooden steps down to the ground.
+  - The chest and the old umbrella are inside; "Sit by the window" replaces the engawa seat.
+- **The garden bed** takes the flattest dry spot south of the house, so its frame is no longer
+  knee-high on a slope. It has furrows and a few herbs even when empty.

@@ -1,4 +1,4 @@
-// Collision e2e: tree trunks, posts and walls stop you; you slide along walls instead of sticking;
+// Collision e2e: tree trunks, posts and walls stop you (also at a jog with long, stuttering frames); you slide along walls instead of sticking;
 // bushes only slow you; villagers can't be walked through; footstep samples render.
 import { launch, waitReady } from './browser.mjs';
 import { serve } from './serve.mjs';
@@ -45,6 +45,32 @@ const r = await page.evaluate(async () => {
   walk(Math.PI / 2 + 0.6, 4); // mostly west (into the house), a bit along
   out.wallInside = Math.abs(c.position.x - H.x) < Math.min(H.w, H.d) / 2 - 0.5 && Math.abs(c.position.z - H.z) < Math.min(H.w, H.d) / 2 - 0.5;
   out.slid = +Math.hypot(c.position.x - x0, c.position.z - z0).toFixed(2);
+  // long frames at a jog (0.1 s, ~0.5 m per frame) must never carry you through a wall
+  {
+    const cols = g.colliders;
+    const crosses = (ax, az, bx, bz, feet) => cols.some((b) => {
+      if (feet >= b.top - 0.3) return false;
+      let t0 = 0, t1 = 1; const dx = bx - ax, dz = bz - az;
+      for (const [p, d, lo, hi] of [[ax, dx, b.x0, b.x1], [az, dz, b.z0, b.z1]]) {
+        if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) return false; continue; }
+        let a = (lo - p) / d, bb = (hi - p) / d; if (a > bb) [a, bb] = [bb, a];
+        t0 = Math.max(t0, a); t1 = Math.min(t1, bb); if (t0 > t1) return false;
+      }
+      return true;
+    });
+    const houses = g.world.villages.villages.flatMap((v) => v.layout.houses).filter((_, i) => i % 3 === 0).slice(0, 30);
+    let runs = 0, through = 0;
+    for (const H2 of houses) for (let side = 0; side < 4; side++) {
+      const a = side * Math.PI / 2 + 0.25, R = Math.max(H2.w, H2.d) / 2 + 2.5;
+      c.placeAt(H2.x + Math.sin(a) * R, H2.z + Math.cos(a) * R); c.yaw = Math.atan2(c.position.x - H2.x, c.position.z - H2.z);
+      inp.jog = true; runs++;
+      let hit = false;
+      for (let t = 0; t < 2.5; t += 0.1) { const px = c.position.x, pz = c.position.z; Object.assign(inp, { moveX: 0, moveZ: 1 }); c.update(0.1, inp); if (crosses(px, pz, c.position.x, c.position.z, c.feet)) hit = true; }
+      if (hit) through++;
+    }
+    inp.jog = false;
+    out.jogRuns = runs; out.jogThrough = through;
+  }
   // a villager
   const p = g.world.people.people.find((q) => q.visible && !q.inside && !q.wanderer) ?? g.world.people.people[0];
   c.placeAt(p.pos.x + 3, p.pos.z); p.visible = true; p.inside = false;
@@ -61,6 +87,6 @@ const r = await page.evaluate(async () => {
 console.log(JSON.stringify({ ...r, errors }, null, 1));
 await browser.close();
 server.stop();
-const ok = r.foundTree && r.treeGap >= 0.25 && r.forestWalk > 4 && !r.wallInside && r.slid > 1 && r.personGap >= 0.4 && errors.length === 0;
+const ok = r.jogThrough === 0 && r.jogRuns > 50 && r.foundTree && r.treeGap >= 0.25 && r.forestWalk > 4 && !r.wallInside && r.slid > 1 && r.personGap >= 0.4 && errors.length === 0;
 if (!ok) { console.error('COLLISION TEST FAILED'); process.exit(1); }
 console.log('COLLISION TEST PASSED');
