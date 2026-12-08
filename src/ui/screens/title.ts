@@ -79,7 +79,7 @@ export class TitleScreen {
     });
 
     this.flies.draw(ui, t, dt);
-    ui.text(tinyFont, 'M1', W - ui.safe.right - 4, H - ui.safe.bottom - 8, C.moon, { align: 'right' });
+    ui.text(tinyFont, 'v ' + __BUILD__, W - ui.safe.right - 4, H - ui.safe.bottom - 8, C.moon, { align: 'right' });
   }
 
   pointer(p: Pointer): boolean {
