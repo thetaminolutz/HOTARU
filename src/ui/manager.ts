@@ -119,6 +119,7 @@ export class UIManager {
   }
 
   private pointer(p: Pointer & { pressure?: number }): void {
+    if (this.hud.tapToast(p, this.ui)) return;
     switch (this.screen) {
       case 'journal': this.journal?.pointer(p); break;
       case 'map': this.map?.pointer(p); break;

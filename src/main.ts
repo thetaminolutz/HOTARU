@@ -118,7 +118,11 @@ bus.on('settings:changed', ({ key }) => {
   applySettings();
   audio?.setVolumes(audioVolumes());
 });
-bus.on('app:update-ready', () => ui.hud.toast('A new version is ready — tap to restart', 1e9, restartToUpdate, performance.now() / 1000));
+bus.on('app:update-ready', () => {
+  // nothing to lose before the journey starts: just take the new version
+  if (state.mode === 'loading' || state.mode === 'title') { restartToUpdate(); return; }
+  ui.hud.toast('A new version is ready — tap to restart', 1e9, restartToUpdate, performance.now() / 1000);
+});
 
 function resize(): void {
   game.resize();

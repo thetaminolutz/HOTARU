@@ -230,15 +230,20 @@ export class Hud {
     if (this.fade > 0.01) ui.ditherRect(0, 0, ui.w, ui.h, C.night, Math.min(1, this.fade * 1.2));
   }
 
-  pointer(p: Pointer, ui: UICanvas, now: number): boolean {
-    // toast taps (e.g. "restart to update")
-    if (p.type === 'down') {
-      const s = ui.safe;
-      for (let i = 0; i < this.toasts.length; i++) {
-        const q = this.toasts[i]!, [y, h] = this.toastY[i] ?? [s.top + 6 + i * 23, 19];
-        if (q.onTap && p.y >= y && p.y < y + h) { q.onTap(); return true; }
-      }
+  /** A tap on a toast with an action (e.g. "restart to update"), on any screen. */
+  tapToast(p: Pointer, ui: UICanvas): boolean {
+    if (p.type !== 'down') return false;
+    const s = ui.safe;
+    for (let i = 0; i < this.toasts.length; i++) {
+      const q = this.toasts[i]!, [y, h] = this.toastY[i] ?? [s.top + 6 + i * 23, 19];
+      // generous: the whole width, a little above and below the scroll
+      if (q.onTap && p.y >= y - 6 && p.y < y + h + 6) { q.onTap(); return true; }
     }
+    return false;
+  }
+
+  pointer(p: Pointer, ui: UICanvas, now: number): boolean {
+    if (this.tapToast(p, ui)) return true;
     if (!this.touchMode) return false;
     this.lastUse = now;
     const m = this.menuRect;
