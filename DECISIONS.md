@@ -530,3 +530,19 @@ Non-obvious decisions and why. Newest at the bottom.
   - The chest and the old umbrella are inside; "Sit by the window" replaces the engawa seat.
 - **The garden bed** takes the flattest dry spot south of the house, so its frame is no longer
   knee-high on a slope. It has furrows and a few herbs even when empty.
+
+## After release: feedback round 5 (into the house; the gables; held input)
+
+- **The boathouse gables were invisible from outside.** `gableEnd` was a single one-sided
+  triangle, and both boathouse ends faced it inward, so you looked through a hole under the
+  roof. It is now two-sided (village houses were already turned the right way).
+- **The boathouse can be entered.**
+  - The solid block collider became five wall colliders, so the door from the engawa room
+    opens into the main room (a stretch from the shore, up the steps and through both doors).
+  - The shoji door stands slid open.
+  - Inside: tatami, a low table with cushions (a seat), a shelf, a folded futon and a paper
+    lamp.
+- **No walking on after a menu.** Opening the map, journal or menu while the walk stick was
+  held left the stick held, because the finger lifted on the other screen. `UIManager.show`
+  now releases everything held: stick, look drag, interact, time-lapse and the Pencil stick.
+  `e2e:controls` checks it.

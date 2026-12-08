@@ -39,13 +39,16 @@ export function gableRoof(w: number, d: number, rise: number, overhang: number, 
   return [left, right];
 }
 
-/** Triangular gable wall filling the roof end. */
+/** Triangular gable wall filling the roof end — two-sided (front faces +z, back faces −z),
+ *  so it shows from outside whichever way it is turned. */
 export function gableEnd(w: number, rise: number, texMeters = 2): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
-  const p = [-w / 2, 0, 0, w / 2, 0, 0, 0, rise, 0];
+  const t = 0.07;
+  const p = [-w / 2, 0, t, w / 2, 0, t, 0, rise, t, w / 2, 0, -t, -w / 2, 0, -t, 0, rise, -t];
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, w / texMeters, 0, w / 2 / texMeters, rise / texMeters], 2));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, -1, 0, 0, -1], 3));
+  const u = (x: number) => (x + w / 2) / texMeters;
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([u(-w / 2), 0, u(w / 2), 0, u(0), rise / texMeters, u(w / 2), 0, u(-w / 2), 0, u(0), rise / texMeters], 2));
   return ensureColor(g);
 }
 

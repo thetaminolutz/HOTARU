@@ -230,6 +230,14 @@ export class Hud {
     if (this.fade > 0.01) ui.ditherRect(0, 0, ui.w, ui.h, C.night, Math.min(1, this.fade * 1.2));
   }
 
+  /** Let go of everything held (another screen took over: the finger lifts there, not here). */
+  releaseAll(): void {
+    Object.assign(this.stick, { active: false, id: -1 });
+    Object.assign(this.look, { id: -1, dx: 0, dy: 0 });
+    this.actHeld = false; this.actId = -1;
+    this.timelapseHeld = false; this.timeId = -1;
+  }
+
   /** A tap on a toast with an action (e.g. "restart to update"), on any screen. */
   tapToast(p: Pointer, ui: UICanvas): boolean {
     if (p.type !== 'down') return false;
