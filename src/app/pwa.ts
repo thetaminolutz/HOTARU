@@ -11,6 +11,9 @@ export async function registerPwa(): Promise<void> {
     onNeedRefresh() { bus.emit('app:update-ready'); },
     onOfflineReady() { /* everything precached: the game now runs in airplane mode */ },
   });
+  // the new version took over (it skips waiting): offer a restart; the next start uses it anyway
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) bus.emit('app:update-ready'); });
 }
 
 let restarting = false;

@@ -28,6 +28,10 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         navigateFallback: 'index.html',
+        // A new version takes over as soon as it has downloaded; the running game keeps its
+        // code (it loads nothing lazily) and the next start is the new version.
+        skipWaiting: true,
+        clientsClaim: true,
         // Never touch the network at runtime: no runtimeCaching rules at all.
       },
       devOptions: { enabled: false },
