@@ -7,7 +7,7 @@ import { clock } from './core/clock';
 import { bus } from './core/events';
 import { UIManager } from './ui/manager';
 import { settings, setSetting } from './app/settings';
-import { registerPwa, restartToUpdate } from './app/pwa';
+import { registerPwa, restartToUpdate, checkForUpdate } from './app/pwa';
 import { readSave, writeSave, requestPersistence, exportSave, importSave, type SaveData } from './save/save';
 import { installAudioUnlock, suspendAudio, audioContext } from './audio/unlock';
 import { AudioSystem } from './audio/audio';
@@ -301,7 +301,11 @@ async function boot(): Promise<void> {
   state.save = await readSave(settings.saveSlot);
   state.persisted = await requestPersistence();
   ui.settings.persisted = state.persisted;
-  if (!params.nosw) void registerPwa();
+  if (!params.nosw) {
+    void registerPwa();
+    // the self-check: before the journey starts, quietly make sure this is the newest build
+    if (!import.meta.env.DEV) setTimeout(() => { if (state.mode === 'loading' || state.mode === 'title') void checkForUpdate(true); }, 2000);
+  }
 
   if (params.ui === 'gallery') { state.mode = 'gallery'; ui.show('gallery'); }
   else if (params.shot || (params.cam && params.look)) {
