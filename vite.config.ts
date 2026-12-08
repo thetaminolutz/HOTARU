@@ -5,8 +5,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 // BASE_PATH is set by the GitHub Pages workflow (e.g. "/hotaru/").
 const base = process.env.BASE_PATH ?? '/';
 
+// shown on the title screen, so you can tell which version you're running (UTC)
+const build = new Date().toISOString().slice(0, 16).replace('T', ' ');
+
 export default defineConfig({
   base,
+  define: { __BUILD__: JSON.stringify(build) },
   build: {
     target: 'es2022',
     assetsInlineLimit: 0,
