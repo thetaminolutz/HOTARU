@@ -134,6 +134,7 @@ export class DockScene {
     this.decks.push([px - 1.2, z1, px + 1.2, z0, deckY], [px - 3.5, z1 - 3.4, px + 6.5, z1 + 0.2, deckY]);
     const post = (x: number, z: number, top: number) => {
       const bottom = Math.min(-0.3, height(x, z)) - 0.5;
+      this.colliders.push({ x0: x - 0.12, z0: z - 0.12, x1: x + 0.12, z1: z + 0.12, top });
       posts.push(boxUV(0.2, top - bottom, 0.2, 2).translate(x, (top + bottom) / 2, z));
     };
     for (let z = z0 - 1; z > z1; z -= 3) { post(px - 1.25, z, deckY + 0.45); post(px + 1.25, z, deckY + 0.45); }
@@ -178,7 +179,7 @@ export class DockScene {
     this.sitSpots.push(
       { x: px + 1.5, y: deckY - 0.45, z: z1 - 3.2, yaw: 0, label: 'Sit at the end of the pier' },
       { x: px - 2.0, y: deckY - 0.45, z: z1 - 3.2, yaw: 0, label: 'Sit at the end of the pier' },
-      { x: bx + W / 2 + 1.0, y: by, z: bz - 2, yaw: -Math.PI / 2, label: 'Sit on the engawa' },
+      { x: bx + W / 2 + 1.15, y: by, z: bz - D / 2 + 0.9, yaw: 0, label: 'Sit by the window' },
     );
     for (const [sx, sz2] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [1, 0], [-1, 0]] as const) {
       const x = bx + sx * (W / 2) + (sx > 0 ? 2.4 : 0), z = bz + sz2 * (D / 2);
@@ -206,14 +207,68 @@ export class DockScene {
     walls.push(gableEnd(W, 1.9, 2).translate(bx, by + H, bz - D / 2));
     walls.push(gableEnd(W, 1.9, 2).rotateY(Math.PI).translate(bx, by + H, bz + D / 2));
     roofs.push(boxUV(0.3, 0.3, D + 2.6, 2).translate(bx, by + H + 1.95, bz)); // ridge beam
-    // eaves beam over the engawa
-    walls.push(boxUV(0.16, 0.16, D + 1, 2).translate(bx + W / 2 + 2.3, by + H - 0.1, bz));
-    walls.push(boxUV(0.16, H, 0.16, 2).translate(bx + W / 2 + 2.3, by + H / 2, bz - D / 2));
-    walls.push(boxUV(0.16, H, 0.16, 2).translate(bx + W / 2 + 2.3, by + H / 2, bz + D / 2));
+    // the engawa room (owner request: the open porch read as a missing half of the house):
+    // walls all round under its lean-to roof, a lattice window to the lake, a sliding door to
+    // the pier standing open. You can walk in; your chest and the old umbrella live here.
+    const ex0 = bx + W / 2, ex1 = bx + W / 2 + 2.3, engCx = bx + W / 2 + 1.25, slope = Math.tan(0.32);
+    const roofUnder = (x: number) => by + H + 0.25 - (x - engCx) * slope - 0.1;
+    /** a wall panel whose top follows the lean-to roof */
+    const slopedPanel = (x0: number, x1: number, z: number, y0: number) => {
+      const g = boxUV(x1 - x0, 1, 0.14, 2);
+      const pos = g.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) {
+        const lx = pos.getX(i), wx = (x0 + x1) / 2 + lx;
+        pos.setY(i, pos.getY(i) > 0 ? roofUnder(wx) : y0);
+      }
+      g.translate((x0 + x1) / 2, 0, z);
+      g.computeVertexNormals();
+      return g;
+    };
+    // north (lake) wall with a lattice window, south wall plain
+    const zN = bz - D / 2, zS = bz + D / 2;
+    walls.push(boxUV(ex1 - ex0, 0.9, 0.14, 2).translate((ex0 + ex1) / 2, by + 0.45, zN));
+    walls.push(slopedPanel(ex0, ex1, zN, by + 2.2));
+    walls.push(boxUV(0.45, 1.3, 0.14, 2).translate(ex0 + 0.225, by + 1.55, zN));
+    walls.push(boxUV(0.45, 1.3, 0.14, 2).translate(ex1 - 0.225, by + 1.55, zN));
+    wins.push(boxUV(ex1 - ex0 - 0.9, 1.3, 0.06, 1, [1, 1, 1], 1).translate((ex0 + ex1) / 2, by + 1.55, zN));
+    for (let i = 1; i < 4; i++) walls.push(boxUV(0.05, 1.3, 0.1, 1).translate(ex0 + 0.45 + i * ((ex1 - ex0 - 0.9) / 4), by + 1.55, zN)); // lattice
+    walls.push(boxUV(ex1 - ex0 - 0.9, 0.05, 0.1, 1).translate((ex0 + ex1) / 2, by + 1.55, zN));
+    walls.push(slopedPanel(ex0, ex1, zS, by));
+    // east wall to the pier: a doorway with the sliding door pushed open, a small window
+    const eH = roofUnder(ex1) - by, dz0 = doorZ - 0.8, dz1 = doorZ + 0.8;
+    walls.push(boxUV(0.14, eH, dz0 - zN, 2).translate(ex1, by + eH / 2, (zN + dz0) / 2));
+    walls.push(boxUV(0.14, eH, zS - dz1, 2).translate(ex1, by + eH / 2, (dz1 + zS) / 2));
+    walls.push(boxUV(0.14, eH - 2.0, dz1 - dz0, 2).translate(ex1, by + 2.0 + (eH - 2.0) / 2, doorZ));
+    walls.push(boxUV(0.06, 2.0, 0.85, 1).translate(ex1 + 0.1, by + 1.0, dz1 + 0.42)); // the open door leaf
+    wins.push(boxUV(0.05, 0.8, 1.2, 1, [1, 1, 1], 1).translate(ex1, by + 1.5, zS - 2.2));
+    // corner posts and the eaves beam
+    walls.push(boxUV(0.16, eH, 0.16, 2).translate(ex1, by + eH / 2, zN));
+    walls.push(boxUV(0.16, eH, 0.16, 2).translate(ex1, by + eH / 2, zS));
+    walls.push(boxUV(0.16, 0.16, D + 1, 2).translate(ex1, by + eH - 0.05, bz));
+    // wooden steps down from the doorway to the ground (each a comfortable step)
+    {
+      const gnd = height(ex1 + 2.5, doorZ), n = Math.max(1, Math.ceil((by - gnd) / 0.22));
+      for (let i = 1; i <= n; i++) {
+        const y = by - (i * (by - gnd)) / (n + 1), x = ex1 + 0.05 + i * 0.36;
+        const bottom = Math.min(y - 0.1, height(x, doorZ)) - 0.3;
+        bh.push(boxUV(0.38, y - bottom, 1.6, 1).translate(x, (y + bottom) / 2, doorZ));
+        this.decks.push([x - 0.19, doorZ - 0.8, x + 0.19, doorZ + 0.8, y]);
+      }
+      // stringers either side
+      for (const sz of [-0.85, 0.85]) bh.push(boxUV(n * 0.36 + 0.3, 0.12, 0.08, 1).rotateZ(-Math.atan2(by - gnd, n * 0.36)).translate(ex1 + 0.2 + n * 0.18, (by + gnd) / 2, doorZ + sz));
+    }
+    // colliders: three walls (the doorway stays open)
+    const T = 0.12;
+    this.colliders.push(
+      { x0: ex0, z0: zN - T, x1: ex1 + T, z1: zN + T, top: by + 4 },
+      { x0: ex0, z0: zS - T, x1: ex1 + T, z1: zS + T, top: by + 4 },
+      { x0: ex1 - T, z0: zN, x1: ex1 + T, z1: dz0, top: by + 4 },
+      { x0: ex1 - T, z0: dz1, x1: ex1 + T, z1: zS, top: by + 4 },
+    );
     // engawa roof
     const eng = boxUV(2.8, 0.12, D + 1.2, 2);
     eng.rotateZ(-0.32);
-    roofs.push(eng.translate(bx + W / 2 + 1.25, by + H + 0.25, bz));
+    roofs.push(eng.translate(engCx, by + H + 0.25, bz));
     add(bh, M.deck, 'boathouse-floor');
     add(walls, M.wall, 'boathouse-walls');
     add(wins, M.window, 'boathouse-windows');

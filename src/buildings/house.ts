@@ -184,7 +184,19 @@ export function buildHouse(s: HouseSpec, ground?: (x: number, z: number) => numb
 
   // ---------- interior & props ----------
   out.rooms.push({ r: [-w / 2, -d / 2, w / 2, d / 2], y0: F - 0.5, y1: F + H });
-  props(s, r, { w, d, F, H, doorX }, add, out, WARM, FIRE);
+  // furniture that stands on the floor and reaches your knees (chests, shelves, counters,
+  // barrels, looms, wheels) blocks you; cushions, low tables and things on the walls don't
+  const furnish = (k: MatKey, g: THREE.BufferGeometry) => {
+    add(k, g);
+    if (k === 'paper' || k === 'tatami' || k === 'floor' || k === 'water') return;
+    g.computeBoundingBox();
+    const b = g.boundingBox!;
+    if (b.min.y > F + 0.35 || b.max.y < F + 0.4) return;
+    if (b.max.x - b.min.x > 3 || b.max.z - b.min.z > 3) return;
+    if (b.max.x - b.min.x < 0.12 && b.max.z - b.min.z < 0.12) return; // a thin lamp stand
+    out.colliders.push({ x0: b.min.x, z0: b.min.z, x1: b.max.x, z1: b.max.z, top: b.max.y });
+  };
+  props(s, r, { w, d, F, H, doorX }, furnish, out, WARM, FIRE);
 
   // door lantern / noren outside
   if (s.type === 'shop' || s.type === 'machiya' || s.type === 'inn' || s.type === 'teahouse') {

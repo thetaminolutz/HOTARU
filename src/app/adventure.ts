@@ -76,10 +76,22 @@ export class Adventure {
     });
     this.boat.onStroke = () => this.onSound?.('row', g.controller.position);
     this.fishing.onPlop = (p, big) => this.onSound?.(big ? 'bite' : 'plop', p);
-    // your house: the boathouse; the chest sits on its engawa, the garden beside it
+    // your house: the boathouse; the chest sits in its engawa room, the garden beside it
     const bh = w.dock.anchors.boathouse!;
-    this.chestPos.set(bh.x + 5, bh.y, bh.z + 3.6);
-    this.gardenPos.set(bh.x + 1, w.groundHeight(bh.x + 1, bh.z + 9), bh.z + 9);
+    this.chestPos.set(bh.x + 4.7, bh.y, bh.z + 3.6); // in the engawa room
+    // the garden: on the flattest dry ground just south of the boathouse (a bed on a slope
+    // stood knee-high on its downhill side and looked like a block)
+    {
+      let best = Infinity, gx = bh.x + 1, gz = bh.z + 9;
+      for (let dz = 7.5; dz <= 14; dz += 0.5) for (let dx = -6; dx <= 6; dx += 0.5) {
+        const x = bh.x + dx, z = bh.z + dz;
+        const hs = [[-1.7, -0.8], [1.7, -0.8], [-1.7, 0.8], [1.7, 0.8], [0, 0]].map(([a, b]) => w.world.height(x + a!, z + b!));
+        if (Math.min(...hs) < 0.7 || w.villages.onRoad(x, z)) continue;
+        const score = Math.max(...hs) - Math.min(...hs) + Math.hypot(dx - 1, dz - 9) * 0.02;
+        if (score < best) { best = score; gx = x; gz = z; }
+      }
+      this.gardenPos.set(gx, w.groundHeight(gx, gz), gz);
+    }
     g.interactions.add({ id: 'home-chest', kind: 'open', label: 'Open your storage chest', pos: this.chestPos.clone().setY(bh.y + 0.5), reach: 2.4, use: () => { this.chestOpen = true; this.onSound?.('chest', this.chestPos); } });
     g.interactions.add({ id: 'home-garden', kind: 'pick', label: 'Tend the garden', pos: this.gardenPos.clone().setY(this.gardenPos.y + 0.4), reach: 3, use: () => this.tendGarden() });
     g.interactions.add({ id: 'rowboat', kind: 'row', label: 'Take the rowboat', pos: w.dock.mooring.clone().setY(0.6), reach: 4.2, use: () => this.boardBoat() });
@@ -186,14 +198,20 @@ export class Adventure {
     // a raised bed: a plank frame that reaches down to the lowest corner of the slope, soil on top
     const G = this.g.world, P0 = this.gardenPos;
     const hs = [[-1.7, -0.8], [1.7, -0.8], [-1.7, 0.8], [1.7, 0.8], [0, 0]].map(([dx, dz]) => G.world.height(P0.x + dx!, P0.z + dz!));
-    const top = Math.max(...hs) + 0.22, bottom = Math.min(...hs) - 0.15, hgt = top - bottom, mid = (top + bottom) / 2;
+    const top = (Math.max(...hs) + Math.min(...hs)) / 2 + 0.2, bottom = Math.min(...hs) - 0.15, hgt = top - bottom, mid = (top + bottom) / 2;
     const P = new THREE.Vector3(P0.x, top - 0.1, P0.z);
     const wood: [number, number, number] = [0.42, 0.3, 0.2];
     const parts: THREE.BufferGeometry[] = [
       boxUV(3.4, hgt, 0.1, 1, wood).translate(P.x, mid, P.z - 0.75), boxUV(3.4, hgt, 0.1, 1, wood).translate(P.x, mid, P.z + 0.75),
       boxUV(0.1, hgt, 1.6, 1, wood).translate(P.x - 1.65, mid, P.z), boxUV(0.1, hgt, 1.6, 1, wood).translate(P.x + 1.65, mid, P.z),
       boxUV(3.2, 0.06, 1.4, 1, [0.3, 0.21, 0.15]).translate(P.x, top - 0.07, P.z),
+      // plank caps along the rim
+      boxUV(3.5, 0.05, 0.2, 1, [0.5, 0.36, 0.24]).translate(P.x, top + 0.02, P.z - 0.75), boxUV(3.5, 0.05, 0.2, 1, [0.5, 0.36, 0.24]).translate(P.x, top + 0.02, P.z + 0.75),
+      // herbs that are always there: a clump of green onions at one end, shiso at the other
+      ...[-1.45, 1.45].flatMap((x, k) => [0, 1, 2, 3].map((j) => boxUV(0.07, 0.18 + (j % 2) * 0.08, 0.07, 1, k ? [0.42, 0.25, 0.38] : [0.38, 0.6, 0.3]).translate(P.x + x + (j % 2 - 0.5) * 0.14, top + 0.05 + 0.1, P.z + (j - 1.5) * 0.28))),
     ];
+    // empty plots show furrows of dark, turned soil
+    this.garden.forEach((d, i) => { if (d < 0) for (let f = -1; f <= 1; f++) parts.push(boxUV(0.5, 0.05, 0.12, 1, [0.2, 0.14, 0.1]).translate(P.x - 1.2 + i * 0.8, top - 0.02, P.z + f * 0.4)); });
     this.gardenTop = top;
     // you step around the bed (it's knee-high on the downhill side)
     this.g.collision.remove('garden');
