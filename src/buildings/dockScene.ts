@@ -175,7 +175,17 @@ export class DockScene {
     const bh: THREE.BufferGeometry[] = [], walls: THREE.BufferGeometry[] = [], wins: THREE.BufferGeometry[] = [], roofs: THREE.BufferGeometry[] = [];
     bh.push(boxUV(W + 3, 0.2, D + 1, 2).translate(bx + 1, by - 0.1, bz)); // floor incl. east engawa
     this.decks.push([bx - W / 2, bz - D / 2 - 0.5, bx + W / 2 + 2.5, bz + D / 2 + 0.5, by]);
-    this.colliders.push({ x0: bx - W / 2, z0: bz - D / 2, x1: bx + W / 2, z1: bz + D / 2, top: by + H + 2 });
+    // the house is yours to walk into: walls block, the door from the engawa room is open
+    {
+      const T = 0.12, top = by + H + 2, dZ = bz + 1.2;
+      this.colliders.push(
+        { x0: bx - W / 2 - T, z0: bz - D / 2, x1: bx - W / 2 + T, z1: bz + D / 2, top },          // west
+        { x0: bx - W / 2, z0: bz - D / 2 - T, x1: bx + W / 2, z1: bz - D / 2 + T, top },          // north (window)
+        { x0: bx - W / 2, z0: bz + D / 2 - T, x1: bx + W / 2, z1: bz + D / 2 + T, top },          // south
+        { x0: bx + W / 2 - T, z0: bz - D / 2, x1: bx + W / 2 + T, z1: dZ - 0.75, top },           // east, north of the door
+        { x0: bx + W / 2 - T, z0: dZ + 0.75, x1: bx + W / 2 + T, z1: bz + D / 2, top },           // east, south of the door
+      );
+    }
     this.sitSpots.push(
       { x: px + 1.5, y: deckY - 0.45, z: z1 - 3.2, yaw: 0, label: 'Sit at the end of the pier' },
       { x: px - 2.0, y: deckY - 0.45, z: z1 - 3.2, yaw: 0, label: 'Sit at the end of the pier' },
@@ -200,7 +210,7 @@ export class DockScene {
     walls.push(boxUV(0.14, H, doorZ - 0.75 - (bz - D / 2), 2).translate(bx + W / 2, by + H / 2, (bz - D / 2 + doorZ - 0.75) / 2));
     walls.push(boxUV(0.14, H, bz + D / 2 - (doorZ + 0.75), 2).translate(bx + W / 2, by + H / 2, (doorZ + 0.75 + bz + D / 2) / 2));
     walls.push(boxUV(0.14, H - 2.0, 1.5, 2).translate(bx + W / 2, by + 2.0 + (H - 2.0) / 2, doorZ));
-    wins.push(boxUV(0.05, 2.0, 1.5, 1, [1, 1, 1], 1).translate(bx + W / 2 - 0.05, by + 1.0, doorZ));
+    wins.push(boxUV(0.05, 2.0, 1.5, 1, [1, 1, 1], 1).translate(bx + W / 2 - 0.12, by + 1.0, doorZ + 1.5)); // the shoji door, slid open
     // roof (ridge along z), rise 1.9, deep overhang
     const roofParts = gableRoof(W, D, 1.9, 1.1, 0.16, 2);
     roofParts.forEach((g) => roofs.push(g.translate(bx, by + H, bz)));
@@ -269,6 +279,24 @@ export class DockScene {
     const eng = boxUV(2.8, 0.12, D + 1.2, 2);
     eng.rotateZ(-0.32);
     roofs.push(eng.translate(engCx, by + H + 0.25, bz));
+    // inside: tatami, a low table with cushions, a shelf, a folded futon, a paper lamp
+    const inner: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) {
+      const tx = bx - W / 2 + 0.95 + i * 1.85, tz = bz - D / 2 + 1.3 + j * 2.1;
+      inner.push(boxUV(1.8, 0.03, 2.05, 1, [0.95, 0.9, 0.62]).translate(tx, by + 0.015, tz));
+      inner.push(boxUV(1.8, 0.035, 0.06, 1, [0.25, 0.3, 0.22]).translate(tx, by + 0.02, tz - 1.0)); // the mat's edge band
+    }
+    inner.push(boxUV(1.3, 0.3, 0.85, 1, [0.45, 0.3, 0.22]).translate(bx - 0.6, by + 0.15, bz - 0.6));
+    for (const [cx, cz, col] of [[bx - 0.6, bz - 1.45, [0.55, 0.2, 0.18]], [bx - 0.6, bz + 0.25, [0.22, 0.28, 0.5]]] as const)
+      inner.push(boxUV(0.55, 0.08, 0.55, 1, [...col] as [number, number, number]).translate(cx, by + 0.04, cz));
+    inner.push(boxUV(0.4, 1.6, 1.4, 1, [0.5, 0.36, 0.26]).translate(bx - W / 2 + 0.3, by + 0.8, bz + 2.6));
+    for (let k = 0; k < 3; k++) inner.push(boxUV(0.36, 0.05, 1.3, 1, [0.35, 0.24, 0.17]).translate(bx - W / 2 + 0.3, by + 0.45 + k * 0.5, bz + 2.6));
+    inner.push(boxUV(0.9, 0.36, 0.7, 1, [0.92, 0.9, 0.84]).translate(bx + W / 2 - 0.8, by + 0.18, bz + D / 2 - 0.7));
+    add(inner, M.deck, 'boathouse-inside');
+    add([place(andonGeo, bx - W / 2 + 0.5, by, bz - D / 2 + 0.6, 0)], M.lantern, 'boathouse-lamp');
+    this.addLight(new THREE.Vector3(bx - W / 2 + 0.5, by + 0.6, bz - D / 2 + 0.6), WARM, 6, 1.2, 0.2);
+    this.colliders.push({ x0: bx - W / 2 + 0.05, z0: bz + 1.9, x1: bx - W / 2 + 0.55, z1: bz + 3.3, top: by + 1.6 }); // the shelf
+    this.sitSpots.push({ x: bx - 0.6, y: by, z: bz - 1.45, yaw: Math.PI, label: 'Sit at the low table' });
     add(bh, M.deck, 'boathouse-floor');
     add(walls, M.wall, 'boathouse-walls');
     add(wins, M.window, 'boathouse-windows');

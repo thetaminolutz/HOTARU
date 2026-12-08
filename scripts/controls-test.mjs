@@ -75,7 +75,20 @@ try {
   await page.waitForTimeout(3000);
   results.penTurn = yawBefore - (await st()).yaw; // turning right lowers yaw
 
-  ok = results.penTurn > 0.2 && results.walked > 1 && results.jumpHeight > 0.2 && results.landed && results.swimPose === 'swim'
+  // a finger on the walk stick while a menu opens lifts there: back in play, nothing stays held
+  results.stickReleased = await page.evaluate(() => {
+    const h = window.__hotaru, ui = h.ui, el = document.getElementById('ui');
+    const was = ui.hud.touchMode; ui.hud.touchMode = true;
+    const ev = (type, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: 'touch', clientX: innerWidth * 0.2, clientY: y, bubbles: true, isPrimary: true, pressure: 0.5 }));
+    ev('pointerdown', innerHeight * 0.8); ev('pointermove', innerHeight * 0.7);
+    const held = ui.hud.stick.active;
+    ui.show('settings'); ev('pointerup', innerHeight * 0.7); ui.show('play');
+    const released = !ui.hud.stick.active;
+    ui.hud.touchMode = was;
+    return held && released;
+  });
+
+  ok = results.stickReleased && results.penTurn > 0.2 && results.walked > 1 && results.jumpHeight > 0.2 && results.landed && results.swimPose === 'swim'
     && results.sitPose === 'sit' && results.timelapseHours > 0.1 && results.stoodUp && results.outsideBoathouse;
   console.log(JSON.stringify(results));
 } finally {

@@ -76,7 +76,17 @@ export class UIManager {
     canvas.addEventListener('wheel', (e) => { if (this.screen === 'map') { e.preventDefault(); this.map?.wheel(e.deltaY); } }, { passive: false });
   }
 
-  show(s: ScreenName): void { this.screen = s; }
+  show(s: ScreenName): void {
+    // leaving play (menu, map, journal...) or coming back: nothing stays held, so you don't
+    // keep walking after closing the map
+    if (s !== this.screen) {
+      this.hud.releaseAll();
+      Object.assign(this.penStick, { x: 0, z: 0, active: false });
+      this.pen.id = -1;
+      this.hud.penActive = false;
+    }
+    this.screen = s;
+  }
 
   /**
    * Apple Pencil while playing. Default ("move"): the Pencil is a floating walking stick —
